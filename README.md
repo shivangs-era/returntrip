@@ -2,7 +2,11 @@
 
 **Shivang Singh · Second-year B.Tech CSE student**
 
-One direct same-day bus round trip, with a minimum stay. This version covers all eight routes in the published Saroma Community Bus snapshot in Hokkaido: 94 physical stops shown as 70 stop groups. Choose two stops or click **Try an example** for a verified Engaru round trip. Each leg is one direct ride; routes can differ between legs. Nearby identical-name boarding points may be grouped, so confirm the boarding point and the town’s reservation rules before travelling. All times are Japan Standard Time. It is a portfolio demo and scheduled-time viewer, not a live journey planner.
+One direct same-day bus round trip, with a minimum stay. This version covers all eight routes in the published Saroma Community Bus snapshot in Hokkaido: 94 physical stops shown as 70 stop groups. Choose **One way** or **Round trip**, or click **Try an example** for a verified Engaru round trip. Click the selected example again to restore your previous input. Direct rides are shown first. If they cannot meet your request, the app checks the shortest total scheduled duration with up to one change each way (8 minutes at the same boarding point, 15 minutes between grouped boarding points). A round trip includes time at the destination and must arrive back that day. Connections are timetable suggestions, not guaranteed transfers. Nearby identical-name boarding points may be grouped, so confirm the boarding point and the town’s reservation rules before travelling. All times are Japan Standard Time. It is a portfolio demo and scheduled-time viewer, not a live journey planner.
+
+## Themes and help
+
+Use **Theme** to pick Castle, Blue and Gold, or High Contrast. The setting is saved only in your browser. Selected buttons also use text and a checkmark, so colour is not the only cue. **How to use** walks through the form in five steps.
 
 ## Screenshots (first release)
 

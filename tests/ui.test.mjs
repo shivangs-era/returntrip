@@ -6,6 +6,7 @@ test('example button fills four inputs and displays the verified round trip',asy
  const els={};class Element{
   constructor(){this.children=[];this.handlers={};this.value='';}
   get valueAsNumber(){return this.value===''?NaN:Number(this.value);}
+  setAttribute(k,v){this[k]=v;}
   addEventListener(k,h){this.handlers[k]=h;}
   append(...x){this.children.push(...x);} replaceChildren(...x){this.children=x;}
  }
@@ -18,7 +19,11 @@ test('example button fills four inputs and displays the verified round trip',asy
  assert.equal(els.example.disabled,false);els.day.value='2026-12-30';els.example.handlers.click();
  assert.equal(els.day.value,'2026-12-16');assert.equal(els.stay.value,'45');
  assert.equal(els.options.children[0].children[0].textContent,'Leave 08:20 · Back 13:05');
- assert.equal(els.exampleNote.hidden,false);
+ assert.equal(els.exampleNote.hidden,false);assert.equal(els.example['aria-pressed'],'true');
+ els.example.handlers.click();assert.equal(els.day.value,'2026-12-30');assert.equal(els.example['aria-pressed'],'false');
+ els.day.value='2026-12-16';els.mode.value='one-way';els.mode.handlers.change();
+ assert.equal(els.stayField.hidden,true);assert.match(els.options.children[0].children[0].textContent,/Arrive 09:10/);
+ els.mode.value='round-trip';els.mode.handlers.change();assert.equal(els.stayField.hidden,false);
  els.day.value='2026-12-30';els.trip.handlers.submit({preventDefault(){}});
  assert.match(els.status.textContent,/No Saroma bus service/);
  assert.equal(els.options.children.length,0);

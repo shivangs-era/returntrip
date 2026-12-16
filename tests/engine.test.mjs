@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {plan,minute,validDate,japanDate,active,clock,sampleTrip} from '../dist/engine.mjs';
+import {plan,minute,validDate,japanDate,active,clock,sampleTrip,fastestConnection} from '../dist/engine.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('../dist/saroma-202612.json',import.meta.url)));
 const q={from:'S014000000100100',to:'S014000001100100',date:'2026-12-16',earliest:480,stay:45};
 const run=x=>plan(data,{...q,...x});
@@ -43,4 +43,35 @@ test('never use the same trip as both legs on a loop',()=>{
 test('reservation advisory and physical boarding ID are carried to the UI',()=>{
  const d=small();d.trips[0].checkReservation=true;const r=plan(d,q);
  assert.equal(r.options[0].out.checkReservation,true);assert.equal(r.options[0].out.board,q.from);
+});
+
+test('one-way results do not require a return or a stay',()=>{
+ const r=run({mode:'one-way',earliest:925,stay:400});
+ assert.equal(r.status,'ok');assert.equal(r.options[0].out.arrive,975);assert.deepEqual(r.options[0].returns,[]);
+ assert.equal(run({mode:'bogus'}).status,'invalid');
+});
+const regionalQ={from:'S014000000200100',to:'S014000000600100',date:'2026-12-16',earliest:360,stay:30};
+test('real no-direct pairing offers the fastest same-day regional connection',()=>{
+ assert.equal(plan(data,regionalQ).status,'no-pair');
+ const r=fastestConnection(data,regionalQ);
+ assert.equal(r.out.steps.length,2);assert.equal(r.back.steps.length,2);
+ assert.equal(r.out.hub,'S014000000100100');assert.equal(r.out.wait,10);assert.equal(r.back.arrive,1032);assert.equal(r.elapsed,120);
+ assert(r.back.depart-r.out.arrive>=30);
+});
+test('one-way connections do not show a return and never override a direct result',()=>{
+ const a=fastestConnection(data,{...regionalQ,mode:'one-way',stay:0});
+ assert.equal(a.back,null);assert.equal(a.out.steps.length,2);
+ assert.equal(fastestConnection(data,q),null);
+ assert.equal(fastestConnection(data,{...regionalQ,date:'2026-12-30'}),null);
+});
+test('reject a transfer with too little time or one run used twice',()=>{
+ const a=q.from,b=q.to,h='hub',c=(i,events)=>({id:i,service:'s',events});
+ const d={stops:[[a,'A'],[b,'B'],[h,'Hub']],from:q.date,to:q.date,calendar:{},overrides:{[q.date]:{s:true}},trips:[
+ c('one',[[a,500,500,true,true],[h,510,510,true,true]]),c('two',[[h,517,517,true,true],[b,540,540,true,true]])
+ ]};
+ const one={...q,mode:'one-way',stay:0};
+ assert.equal(fastestConnection(d,one),null);
+ d.trips[1].events[0][1]=d.trips[1].events[0][2]=518;
+ assert.equal(fastestConnection(d,one).out.wait,8);
+ d.trips[1].id='one';assert.equal(fastestConnection(d,one),null);
 });

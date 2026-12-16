@@ -30,14 +30,18 @@ function legs(trips,from,to,aliases){
   }
   return out.sort((a,b)=>a.depart-b.depart||a.arrive-b.arrive);
 }
-export function plan(data,{from,to,date,earliest,stay}){
+export function plan(data,{from,to,date,earliest,stay,mode='round-trip'}){
   const known=new Set((data.groups??data.stops).map(x=>x[0]));
-  if(from===to||!known.has(from)||!known.has(to)||!validDate(date)||!Number.isInteger(earliest)||earliest<0||earliest>1439||!Number.isInteger(stay)||stay<0||stay>720) return {status:'invalid',options:[]};
+  if(!['round-trip','one-way'].includes(mode)||from===to||!known.has(from)||!known.has(to)||!validDate(date)||!Number.isInteger(earliest)||earliest<0||earliest>1439||!Number.isInteger(stay)||stay<0||stay>720) return {status:'invalid',options:[]};
   if(date<data.from||date>data.to) return {status:'outside',options:[]};
   const trips=data.trips.filter(t=>active(data,t.service,date));
   if(!trips.length) return {status:'closed',options:[]};
   const aliases=data.aliases??{};
   const possibleOut=legs(trips,from,to,aliases), back=legs(trips,to,from,aliases);
+  if(mode==='one-way'){
+    const options=possibleOut.filter(x=>x.depart>=earliest).map(out=>({out,returns:[]}));
+    return {status:options.length?'ok':possibleOut.length?'no-out':'no-pair',options};
+  }
   if(!possibleOut.length&&!back.length) return {status:'no-pair',options:[]};
   const go=possibleOut.filter(x=>x.depart>=earliest);
   const options=go.map(out=>{
@@ -48,4 +52,46 @@ export function plan(data,{from,to,date,earliest,stay}){
 }
 
 
-export const sampleTrip=Object.freeze({from:'S014000000100100',to:'S014000001100100',date:'2026-12-16',earliest:480,stay:45});
+export const sampleTrip=Object.freeze({from:'S014000000100100',to:'S014000001100100',date:'2026-12-16',earliest:480,stay:45,mode:'round-trip'});
+
+// Search a bounded timetable: at most one change in each direction.
+export function fastestConnection(data,q,direct=plan(data,q)){
+  if(!['no-pair','no-out','no-return','short'].includes(direct.status)) return null;
+  const trips=data.trips.filter(t=>active(data,t.service,q.date));
+  const aliases=data.aliases??{}, ids=(data.groups??data.stops).map(x=>x[0]);
+  const collect=(from,to)=>{
+    const directLegs=legs(trips,from,to,aliases);
+    const candidates=directLegs.map(x=>({depart:x.depart,arrive:x.arrive,steps:[x]}));
+    for(const hub of ids){
+      if(hub===from||hub===to)continue;
+      const first=legs(trips,from,hub,aliases), second=legs(trips,hub,to,aliases);
+      for(const a of first)for(const b of second){
+        const mins=a.alight===b.board?8:15;
+        if(a.trip===b.trip||b.depart<a.arrive+mins)continue;
+        candidates.push({depart:a.depart,arrive:b.arrive,steps:[a,b],hub,wait:b.depart-a.arrive});
+      }
+    }
+    return candidates;
+  };
+  const outward=collect(q.from,q.to);
+  if(q.mode==='one-way'){
+    const viable=outward.filter(x=>x.steps.length===2&&x.depart>=q.earliest);
+    viable.sort((a,b)=>(a.arrive-a.depart)-(b.arrive-b.depart)||a.arrive-b.arrive);
+    const out=viable[0];return out?{out,back:null,elapsed:out.arrive-out.depart,changes:1}:null;
+  }
+  const homeward=collect(q.to,q.from);
+  let best=null;
+  for(const out of outward){
+    if(out.depart<q.earliest)continue;
+    for(const back of homeward){
+      if(out.steps.length+back.steps.length===2||back.depart<out.arrive+q.stay)continue;
+      if(back.steps.some(b=>out.steps.some(a=>a.trip===b.trip)))continue;
+      const elapsed=back.arrive-out.depart;
+      const changes=out.steps.length+back.steps.length-2;
+      if(!best||elapsed<best.elapsed||(elapsed===best.elapsed&&(changes<best.changes||(changes===best.changes&&back.arrive<best.back.arrive)))){
+        best={out,back,elapsed,changes};
+      }
+    }
+  }
+  return best;
+}
