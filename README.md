@@ -4,6 +4,16 @@
 
 One direct same-day bus round trip, with a minimum stay. This first version covers two stops on the Engaru Line in Saroma, Hokkaido. All times are Japan Standard Time. It is a portfolio demo and scheduled-time viewer, not a live journey planner.
 
+## Screenshots
+
+**Weekday trip:** an outbound and return with enough time at Engaru.
+
+![ReturnTrip on Windows showing a 13:20 departure and a 17:15 return arrival](docs/weekday-trip.png)
+
+**Holiday exception:** the app correctly reports no service on 30 December 2026.
+
+![ReturnTrip on Windows showing no scheduled service for 30 December 2026](docs/holiday-no-service.png)
+
 ## Run on Windows
 With Python installed, unzip this project and open a terminal in the project folder. Run `py -m http.server 8000 --bind 127.0.0.1 --directory dist`, then visit `http://127.0.0.1:8000`. On macOS/Linux, use `python3` instead of `py`. Don't open the HTML directly; its modules and JSON need HTTP. Press Ctrl+C in the terminal to stop.
 
