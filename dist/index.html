@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>ReturnTrip · Saroma Community Bus</title><meta name="description" content="Plan a same-day bus round trip on Saroma’s Engaru Line with time at your destination.">
+<link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs"></script></head>
+<body><header><div class="bar"><a class="wordmark" href="./">ReturnTrip<span>.</span></a><span class="region">HOKKAIDO, JAPAN</span></div></header>
+<main><section class="hero"><p class="eyebrow">SAROMA COMMUNITY BUS · ENGARU LINE</p><h1>Plan the ride.<br>Make it back.</h1><p class="lede">Find an outbound bus, time at your destination, and a ride home that same day.</p>
+<div class="route" aria-label="Saroma Bus Terminal to Engaru Kosei Hospital"><div><strong>Saroma</strong><span>Bus Terminal</span></div><i aria-hidden="true"></i><div><strong>Engaru</strong><span>Kosei Hospital</span></div></div></section>
+<section class="work"><article class="panel"><h2>Your trip</h2><p class="hint">One bus each way. All times are Japan time (JST).</p>
+<form id="trip"><div class="paired"><label>From<select id="from" required></select></label><label>To<select id="to" required></select></label></div>
+<button type="button" id="swap" class="linkbutton">Swap stops</button>
+<div class="paired"><label>Travel date<input id="day" type="date" required></label><label>Leave after<input id="earliest" type="time" value="08:00" required></label></div>
+<label>Minimum time at destination (minutes)<input id="stay" type="number" value="45" min="0" max="720" step="1" required></label>
+<button id="submit" type="submit" disabled>Find round trips</button></form>
+<p class="snapshot" id="snapshot">Loading the timetable…</p></article>
+<section class="results" aria-labelledby="resulttitle"><p class="eyebrow">SCHEDULED SERVICE</p><h2 id="resulttitle">Round-trip options</h2><p id="status" role="status" aria-live="polite">Loading the timetable…</p><div id="options"></div></section></section>
+<footer><p><strong>Timetable only.</strong> No live delays, transfers, fares or reservations. Check with the operator before travelling.</p><p>Data: Saroma Community Bus, published by Jorudan via <a href="https://ckan.hoda.jp/dataset/gtfs-data">HODA</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Adapted to one route and two stops. <a href="https://www.town.saroma.hokkaido.jp/shoukai/">Town website</a>.</p></footer>
+</main></body></html>

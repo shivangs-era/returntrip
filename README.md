@@ -1,2 +1,22 @@
-# returntrip
-Same-day bus round trips in Saroma, Japan, using published timetables.
+# ReturnTrip
+
+**Shivang Singh · Second-year B.Tech CSE student**
+
+One direct same-day bus round trip, with a minimum stay. This first version covers two stops on the Engaru Line in Saroma, Hokkaido. All times are Japan Standard Time. It is a portfolio demo and scheduled-time viewer, not a live journey planner.
+
+## Run on Windows
+With Python installed, unzip this project and open a terminal in the project folder. Run `py -m http.server 8000 --bind 127.0.0.1 --directory dist`, then visit `http://127.0.0.1:8000`. On macOS/Linux, use `python3` instead of `py`. Don't open the HTML directly; its modules and JSON need HTTP. Press Ctrl+C in the terminal to stop.
+
+## Verify
+With Node.js available, run `node --test tests/engine.test.mjs` and `node --check dist/app.mjs`. On 2026-12-16 from Saroma Bus Terminal with 45 minutes minimum, the first option leaves at 08:20, arrives 09:10, returns at 12:15, and gets back at 13:05 JST. A 15:25 outbound fails the 45-minute requirement. 2026-12-30 is a removed service day, not a regular Wednesday. The prototype does not show journeys that arrive home after midnight.
+
+## Files
+- `dist/index.html` and `dist/style.css`: interface.
+- `dist/app.mjs`: loads the timetable, validates form inputs and renders results.
+- `dist/engine.mjs`: keeps route logic separate from the screen; no framework or packages.
+- `dist/saroma-202612.json`: versioned, read-only timetable subset.
+- `tools/import_gtfs.py`: project a trusted feed ZIP onto one route. The script reads named CSVs without extracting ZIP paths. Feed times with nonzero seconds or unusual time fields are rejected, not silently rounded.
+- `tests/engine.test.mjs`: real-snapshot and synthetic regression tests.
+
+## Data
+Saroma Community Bus (佐呂間町コミュニティ), timetable published by Jorudan Co., Ltd., via the [Hokkaido Open Data platform (HODA)](https://ckan.hoda.jp/dataset/gtfs-data). [Provider archive URL](https://ckan.hoda.jp/dataset/24d1dd70-5395-4d6b-b41f-0d83e8eabdb9/resource/be66e348-db27-423f-8668-8b90b828c871/download/saromacho_com.zip). [Feed and license record](https://www.transit.land/data/feeds/f-saromacho~com~zip~jp); [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted to a route subset and a browser-oriented JSON format. Version 2.0, retrieved 2026-12-16 JST; advertised validity 2026-12-01 to 2027-05-31; individual service calendars and exceptions still apply. Original ZIP SHA-256: 8d04aaa427a37444b7c2f1b0cc5c8a3c71b397c54fa5303426dd5d8d40fbe19f. To ingest a new verified snapshot, run `python3 tools/import_gtfs.py path/to/source.zip R014000001 dist/saroma-202612.json` in a test copy, then check the dates, filename/version and all expected results before deployment. The timetable data is CC BY 4.0 as described above. No separate license has been applied to the source code.
