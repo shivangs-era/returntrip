@@ -25,14 +25,28 @@ def group_stops(stops, used, radius=90):
     return groups,aliases
 
 
-p=Path(sys.argv[1]); source=p.read_bytes()
+MAX_ZIP=8_000_000
+MAX_FILES=60
+MAX_TOTAL=32_000_000
+MAX_MEMBER=10_000_000
+p=Path(sys.argv[1])
+with p.open('rb') as fp:
+    source=fp.read(MAX_ZIP+1)
+if len(source)>MAX_ZIP: raise ValueError('Compressed feed exceeds size limit')
 with zipfile.ZipFile(io.BytesIO(source)) as z:
-    files={i.filename: i for i in z.infolist()}
+    members=z.infolist()
+    if not members or len(members)>MAX_FILES: raise ValueError('Invalid ZIP entry count')
+    if sum(x.file_size for x in members)>MAX_TOTAL: raise ValueError('Expanded feed exceeds total size limit')
+    files={i.filename: i for i in members}
+    if len(files)!=len(members): raise ValueError('Duplicate ZIP member')
+    if any(x.file_size>MAX_MEMBER or x.flag_bits&1 for x in members): raise ValueError('Large or encrypted ZIP member')
     def rows(n, required=True):
         if n not in files and not required: return []
         info=files[n]
-        if info.file_size>10_000_000: raise ValueError("Feed member too large")
-        return list(csv.DictReader(io.StringIO(z.read(info).decode('utf-8-sig'), newline='')))
+        with z.open(info) as raw:
+            payload=raw.read(MAX_MEMBER+1)
+        if len(payload)>MAX_MEMBER: raise ValueError('Expanded member exceeds size limit')
+        return list(csv.DictReader(io.StringIO(payload.decode('utf-8-sig'), newline='')))
     stops=rows('stops.txt'); routes=rows('routes.txt'); trips=rows('trips.txt'); times=rows('stop_times.txt')
     cal=rows('calendar.txt',False); exc=rows('calendar_dates.txt',False)
     info=rows('feed_info.txt')[0]; agency=rows('agency.txt')[0]
@@ -68,7 +82,13 @@ for x in exc:
     d[x['service_id']]=x['exception_type']=='1'
 groups, aliases=group_stops(stops,used)
 assert set(aliases)==used
-o={'name':'Saroma Community Bus','routes':route_names,'groups':groups,'aliases':aliases,'agency':agency['agency_name'],'from':fmt(info['feed_start_date']),'to':fmt(info['feed_end_date']),'version':info.get('feed_version'),'hash':hashlib.sha256(source).hexdigest(),'stops':[[x['stop_id'],x['stop_name']] for x in stops if x['stop_id'] in used],'trips':mapped,'calendar':{x['service_id']:[fmt(x['start_date']),fmt(x['end_date']),[x[d]=='1' for d in ('sunday','monday','tuesday','wednesday','thursday','friday','saturday')]] for x in cal if x['service_id'] in services},'overrides':overrides}
+points={}
+for x in stops:
+    if x['stop_id'] not in used: continue
+    lat,lon=float(x['stop_lat']),float(x['stop_lon'])
+    if not (40.0<=lat<=46.0 and 139.0<=lon<=146.5): raise ValueError('Stop coordinate outside the expected region')
+    points[x['stop_id']]=[lat,lon]
+o={'name':'Saroma Community Bus','routes':route_names,'groups':groups,'aliases':aliases,'boardingPoints':points,'agency':agency['agency_name'],'from':fmt(info['feed_start_date']),'to':fmt(info['feed_end_date']),'version':info.get('feed_version'),'hash':hashlib.sha256(source).hexdigest(),'stops':[[x['stop_id'],x['stop_name']] for x in stops if x['stop_id'] in used],'trips':mapped,'calendar':{x['service_id']:[fmt(x['start_date']),fmt(x['end_date']),[x[d]=='1' for d in ('sunday','monday','tuesday','wednesday','thursday','friday','saturday')]] for x in cal if x['service_id'] in services},'overrides':overrides}
 assert len(o['stops'])==len(used)
 Path(sys.argv[3]).write_text(json.dumps(o,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 print('Packaged',o['name'],len(mapped),'trips',len(used),'stops',o['from'],o['to'],o['hash'])

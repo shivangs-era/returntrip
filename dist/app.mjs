@@ -23,6 +23,24 @@ function setExample(on){
 }
 const routeName=b=>routeEnglish[b.route]??data.routes[b.route]??'Saroma bus';
 function stopName(id){return labels.get(data.aliases[id]??id)??id;}
+function boardingLink(id, label){
+ const point=data.boardingPoints?.[id];
+ if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)){
+   return node('span',label+': map point unavailable','point-link');
+ }
+ const [lat,lon]=point;
+ if(lat < -90 || lat > 90 || lon < -180 || lon > 180) return node('span',label+': map point unavailable','point-link');
+ const a=node('a',label+' on map','point-link');
+ a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lon);
+ a.rel='noopener noreferrer';a.target='_blank';
+ a.setAttribute('aria-label',label+' on map: '+stopName(id)+' (opens in a new tab)');
+ return a;
+}
+function addBoarding(holder, step, label='Board'){
+ const row=node('p',undefined,'boarding-row');
+ row.append(boardingLink(step.board,label),boardingLink(step.alight,'Get off'));
+ holder.append(row);
+}
 function showConnection(f, date, one){
   const holder=$('fallback');
   if(!f){
@@ -35,7 +53,10 @@ function showConnection(f, date, one){
   for(const [title,leg] of (f.back?[['Outward',f.out],['Return',f.back]]:[['Journey',f.out]])){
     card.append(node('strong',title));
     const ul=node('ul',undefined,'leg-list');
-    for(const s of leg.steps) ul.append(node('li',routeName(s)+' · '+clock(s.depart)+' '+stopName(s.board)+' → '+clock(s.arrive)+' '+stopName(s.alight)));
+    for(const s of leg.steps){
+      const item=node('li',routeName(s)+' · '+clock(s.depart)+' '+stopName(s.board)+' → '+clock(s.arrive)+' '+stopName(s.alight));
+      addBoarding(item,s);ul.append(item);
+    }
     if(leg.hub) ul.append(node('li','Change at '+labels.get(leg.hub)+' · '+leg.wait+' min between buses.'));
     card.append(ul);
   }
@@ -60,6 +81,7 @@ function show(){
       const card=node('article',undefined,'card');
       card.append(node('h3','Leave '+clock(out.depart)+' · Arrive '+clock(out.arrive)));
       card.append(node('p',routeName(out)+' · '+labels.get(from)+' to '+labels.get(to),'routecaption'));
+      addBoarding(card,out);
       if(out.checkReservation)card.append(node('p','Some runs may require reservations. Confirm before travelling.','reservation'));
       output.append(card);
     }
@@ -70,14 +92,16 @@ function show(){
     card.append(node('h3','Leave '+clock(out.depart)+' · Back '+clock(returns[0].arrive)));
     const list=node('div',undefined,'legs');
     list.append(node('p','Out · '+routeName(out)+': '+labels.get(from)+' '+clock(out.depart)+' → '+labels.get(to)+' '+clock(out.arrive)));
+    addBoarding(list,out,'Board outward bus');
     list.append(node('p','Stay: '+(returns[0].depart-out.arrive)+' min with earliest return'));
     list.append(node('p','Back · '+routeName(returns[0])+': leave '+clock(returns[0].depart)+', arrive '+clock(returns[0].arrive)));
+    addBoarding(list,returns[0],'Board return bus');
     card.append(list);
     if(out.checkReservation||returns.some(b=>b.checkReservation)) card.append(node('p','Some local runs require reservations. Confirm with the operator before travel.','reservation'));
     if(returns.length>1){
       const detail=node('details'), ul=node('ul');
       detail.append(node('summary','Show all '+returns.length+' returns'));
-      for(const b of returns) ul.append(node('li',routeName(b)+': '+clock(b.depart)+' → '+clock(b.arrive)+' · '+(b.depart-out.arrive)+' min at destination'));
+      for(const b of returns){const item=node('li',routeName(b)+': '+clock(b.depart)+' → '+clock(b.arrive)+' · '+(b.depart-out.arrive)+' min at destination');addBoarding(item,b,'Board return bus');ul.append(item);}
       detail.append(ul);card.append(detail);
     }
     output.append(card);

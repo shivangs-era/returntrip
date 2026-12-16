@@ -19,6 +19,15 @@ test('example button fills four inputs and displays the verified round trip',asy
  assert.equal(els.example.disabled,false);els.day.value='2026-12-30';els.example.handlers.click();
  assert.equal(els.day.value,'2026-12-16');assert.equal(els.stay.value,'45');
  assert.equal(els.options.children[0].children[0].textContent,'Leave 08:20 · Back 13:05');
+ const card=els.options.children[0];
+ const links=(v)=>[...(v.href?[v]:[]),...v.children.flatMap(links)];
+ const saroma=d.boardingPoints['S014000000100100'].join(',');
+ const engaru=d.boardingPoints['S014000001100100'].join(',');
+ const maplinks=links(card);
+ assert(maplinks.length>=4);
+ assert.equal(new URL(maplinks[0].href).searchParams.get('query'),saroma);
+ assert.equal(new URL(maplinks[2].href).searchParams.get('query'),engaru);
+
  assert.equal(els.exampleNote.hidden,false);assert.equal(els.example['aria-pressed'],'true');
  els.example.handlers.click();assert.equal(els.day.value,'2026-12-30');assert.equal(els.example['aria-pressed'],'false');
  els.day.value='2026-12-16';els.mode.value='one-way';els.mode.handlers.change();

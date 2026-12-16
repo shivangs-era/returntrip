@@ -27,3 +27,5 @@ select,input{border-color:var(--border-input);background:var(--panel)}
 .theme-picker select{width:auto;color:var(--ink);margin:0;padding:.35rem;min-height:44px;font-size:.88rem}
 :root[data-theme="contrast"] .nav-help{color:white}
 @media(max-width:650px){.hero{background-image:linear-gradient(90deg,var(--deep) 27%,transparent 165%),url('./castle.svg');background-size:cover,88% auto}.bar{align-items:flex-start;flex-wrap:wrap}.bar nav{flex-wrap:wrap;gap:.45rem .8rem}.theme-picker select{max-width:12rem}}
+.boarding-row{display:flex;flex-wrap:wrap;gap:.25rem .85rem;align-items:center}
+.point-link{font-size:.875rem;display:inline-block;text-underline-offset:.16em;padding:.25rem 0}

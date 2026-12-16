@@ -24,6 +24,14 @@ With Python installed, unzip this project and open a terminal in the project fol
 ## Verify
 With Node.js available, run `node --test tests/*.test.mjs` and `node --check dist/app.mjs`. On 2026-12-16 from Saroma Bus Terminal with 45 minutes minimum, the first option leaves at 08:20, arrives 09:10, returns at 12:15, and gets back at 13:05 JST. A 15:25 outbound fails the 45-minute requirement. 2026-12-30 is a removed service day, not a regular Wednesday. The prototype does not show journeys that arrive home after midnight.
 
+## Boarding points and feed maintenance
+
+Each result links to the published coordinates for its physical boarding and exit points, not a grouped-stop centre. Links open Google Maps only when clicked. A pin does not confirm which side of the road is safe to wait on, a walking connection, or live service.
+
+GitHub Actions runs the Node/Python tests on changes and checks the official feed every Monday. It reports changed archives and approaching expiry; it never modifies or deploys the bundled timetable. Run `python3 tools/check_feed.py --fetch` to check manually. To stage a review copy, run `python3 tools/check_feed.py --fetch --candidate /tmp/saroma-candidate.json` (use a new path). Compare operator notices, coverage, stop counts and route choices before replacing the snapshot. Update the example and date-specific fixtures if the new validity dates require it. Do not publish a candidate based only on a hash change.
+
+The static deployment declares security headers in `dist/_headers`. Verify the final HTTPS response on your hosting provider; the HTML meta policy alone cannot enforce frame restrictions.
+
 ## Files
 - `dist/index.html` and `dist/style.css`: interface.
 - `dist/app.mjs`: loads the timetable, validates form inputs and renders results.
