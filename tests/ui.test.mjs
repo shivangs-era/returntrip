@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const d=JSON.parse(fs.readFileSync(new URL('../dist/saroma-202612.json',import.meta.url)));
+test('example button fills four inputs and displays the verified round trip',async()=>{
+ const els={};class Element{
+  constructor(){this.children=[];this.handlers={};this.value='';}
+  get valueAsNumber(){return this.value===''?NaN:Number(this.value);}
+  addEventListener(k,h){this.handlers[k]=h;}
+  append(...x){this.children.push(...x);} replaceChildren(...x){this.children=x;}
+ }
+ const get=id=>els[id]??=new Element();
+ globalThis.document={getElementById:get,createElement:()=>new Element()};
+ globalThis.fetch=async()=>({ok:true,json:async()=>d});
+ get('earliest').value='08:00';get('stay').value='45';
+ await import('../dist/app.mjs');await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(els.from.children.length,70);
+ assert.equal(els.example.disabled,false);els.day.value='2026-12-30';els.example.handlers.click();
+ assert.equal(els.day.value,'2026-12-16');assert.equal(els.stay.value,'45');
+ assert.equal(els.options.children[0].children[0].textContent,'Leave 08:20 · Back 13:05');
+ assert.equal(els.exampleNote.hidden,false);
+ els.day.value='2026-12-30';els.trip.handlers.submit({preventDefault(){}});
+ assert.match(els.status.textContent,/No Saroma bus service/);
+ assert.equal(els.options.children.length,0);
+});

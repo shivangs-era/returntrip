@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {plan,minute,validDate,japanDate,active,clock} from '../dist/engine.mjs';
+import {plan,minute,validDate,japanDate,active,clock,sampleTrip} from '../dist/engine.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('../dist/saroma-202612.json',import.meta.url)));
 const q={from:'S014000000100100',to:'S014000001100100',date:'2026-12-16',earliest:480,stay:45};
 const run=x=>plan(data,{...q,...x});
 test('real weekday: 08:20–09:10, 12:15–13:05',()=>{const p=run({});assert.equal(p.options.length,2);assert.deepEqual([p.options[0].out.depart,p.options[0].out.arrive,p.options[0].returns[0].depart,p.options[0].returns[0].arrive].map(clock),['08:20','09:10','12:15','13:05']);});
 test('real late buses cannot fit 45 minutes',()=>assert.equal(run({earliest:925}).status,'short'));
 test('equality qualifies, a minute over does not',()=>{assert.equal(run({earliest:925,stay:10}).status,'ok');assert.equal(run({earliest:925,stay:11}).status,'short');});
-test('real Saturday and Sunday have no Engaru service',()=>{assert.equal(run({date:'2026-12-19'}).status,'closed');assert.equal(run({date:'2026-12-20'}).status,'closed');});
+test('real Saturday and Sunday have no Engaru service',()=>{assert.equal(run({date:'2026-12-19'}).status,'no-pair');assert.equal(run({date:'2026-12-20'}).status,'closed');});
 test('real holiday exception overrides weekday',()=>{assert.equal(run({date:'2026-12-30'}).status,'closed');assert.equal(run({date:'2027-01-11'}).status,'closed');});
 test('real return direction reversible',()=>assert.equal(run({from:q.to,to:q.from}).status,'ok'));
 test('no outbound after last departure',()=>assert.equal(run({earliest:1430}).status,'no-out'));
@@ -20,3 +20,27 @@ const small=()=>({stops:[[q.from,'A'],[q.to,'B']],from:q.date,to:q.date,calendar
 test('no drop-off or pickup is respected',()=>{let d=small();d.trips[0].events[1][4]=false;assert.equal(plan(d,q).status,'no-out');d=small();d.trips[1].events[0][3]=false;assert.equal(plan(d,q).status,'no-return');});
 test('out-of-order stops do not create phantom trips',()=>{let d=small();d.trips[0].events.reverse();assert.equal(plan(d,q).status,'no-out');});
 test('cross-midnight return excluded from same-day MVP',()=>{let d=small();d.trips[1].events[1][1]=1450;assert.equal(plan(d,q).status,'no-return');});
+
+test('example preset uses the real weekday option',()=>{const r=plan(data,sampleTrip);assert.equal(r.status,'ok');assert.equal(r.options[0].returns[0].arrive,785);});
+test('all 8 published routes and 94 physical stops have usable group references',()=>{
+ assert.equal(Object.keys(data.routes).length,8);assert.equal(data.stops.length,94);assert.equal(data.groups.length,70);
+ const groups=new Set(data.groups.map(x=>x[0]));assert.equal(new Set(data.trips.map(x=>x.route)).size,8);
+ for(const t of data.trips)for(const x of t.events)assert(groups.has(data.aliases[x[0]]));
+});
+test('Kitami is a second real destination and identifies its route',()=>{
+ const r=run({to:'S014000006200100'}); assert.equal(r.status,'ok');
+ assert.deepEqual([r.options[0].out.depart,r.options[0].out.arrive,r.options[0].returns[0].depart,r.options[0].returns[0].arrive].map(clock),['08:20','09:16','12:00','12:56']);
+ assert.equal(r.options[0].out.route,'R014000014');
+});
+test('different platform IDs can map to one verified stop group',()=>{
+ const d=small(); d.groups=d.stops;d.aliases={returnSide:q.to};d.trips[1].events[0][0]='returnSide';
+ assert.equal(plan(d,q).status,'ok');delete d.aliases.returnSide;assert.equal(plan(d,q).status,'no-return');
+});
+test('never use the same trip as both legs on a loop',()=>{
+ const d=small();d.trips[0].events.push([q.from,720,720,true,true]);d.trips[1]=null;d.trips=d.trips.filter(Boolean);
+ assert.equal(plan(d,{...q,stay:0}).status,'short');
+});
+test('reservation advisory and physical boarding ID are carried to the UI',()=>{
+ const d=small();d.trips[0].checkReservation=true;const r=plan(d,q);
+ assert.equal(r.options[0].out.checkReservation,true);assert.equal(r.options[0].out.board,q.from);
+});
