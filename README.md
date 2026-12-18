@@ -2,7 +2,13 @@
 
 **Shivang Singh · Second-year B.Tech CSE student**
 
-One direct same-day bus round trip, with a minimum stay. This version covers all eight routes in the published Saroma Community Bus snapshot in Hokkaido: 94 physical stops shown as 70 stop groups. Choose **One way** or **Round trip**, or click **Try an example** for a verified Engaru round trip. Click the selected example again to restore your previous input. Direct rides are shown first. If they cannot meet your request, the app checks the shortest total scheduled duration with up to one change each way (8 minutes at the same boarding point, 15 minutes between grouped boarding points). A round trip includes time at the destination and must arrive back that day. Connections are timetable suggestions, not guaranteed transfers. Nearby identical-name boarding points may be grouped, so confirm the boarding point and the town’s reservation rules before travelling. All times are Japan Standard Time. It is a portfolio demo and scheduled-time viewer, not a live journey planner.
+Find a scheduled one-way bus ride or a same-day round trip with enough time at your destination. This version covers all eight routes in the published Saroma Community Bus snapshot in Hokkaido: 94 physical stops shown as 70 stop groups. Choose **One way** or **Round trip**, or click **Try an example** for a verified Engaru round trip. Click the selected example again to restore your previous input. Direct rides are shown first. If they cannot meet your request, the app checks the shortest total scheduled duration with up to one change each way (8 minutes at the same boarding point, 15 minutes between grouped boarding points). A round trip includes time at the destination and must arrive back that day. Connections are timetable suggestions, not guaranteed transfers. Nearby identical-name boarding points may be grouped, so confirm the boarding point and the town’s reservation rules before travelling. All times are Japan Standard Time. It is a portfolio demo and scheduled-time viewer, not a live journey planner.
+
+## Try it in one minute
+
+1. Select **Try an example** to load a weekday trip between Saroma Bus Terminal and Engaru Kosei Hospital.
+2. Choose **Round trip** to see a ride back. Increase the minimum stay and search again to see which departures still leave enough time. Switch to **One way** if you don't need a return.
+3. Use **Board on map** (or **Board outward bus on map** for a round trip) to check the boarding pin for that specific ride. Confirm reservations and any service changes with the operator before heading out.
 
 ## Themes and help
 
