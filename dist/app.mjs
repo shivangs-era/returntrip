@@ -1,9 +1,10 @@
-import {plan,minute,clock,japanDate,sampleTrip,fastestConnection} from './engine.mjs';
+import {plan,minute,clock,japanDate,sampleTrip,suggestAlternatives,alternativeDays} from './engine.mjs';
 const $=id=>document.getElementById(id), form=$('trip'), output=$('options'), status=$('status');
 const preferred=new Map([
  ['S014000000100100','Saroma Bus Terminal'],
  ['S014000001100100','Engaru Kosei Hospital'],
- ['S014000006200100','Kitami Red Cross Hospital']
+ ['S014000006200100','Kitami Red Cross Hospital'],
+ ['S014000006600100','Abashiri Kosei Hospital']
 ]);
 const routeEnglish={'R014000001':'Engaru Line','R014000014':'Kitami Line','R014000015':'Abashiri Line'};
 let labels=new Map();
@@ -23,15 +24,17 @@ function setExample(on){
 }
 const routeName=b=>routeEnglish[b.route]??data.routes[b.route]??'Saroma bus';
 function stopName(id){return labels.get(data.aliases[id]??id)??id;}
-function boardingLink(id, label){
+function mapPoint(id){
  const point=data.boardingPoints?.[id];
- if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)){
-   return node('span',label+': map point unavailable','point-link');
- }
+ if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return null;
  const [lat,lon]=point;
- if(lat < -90 || lat > 90 || lon < -180 || lon > 180) return node('span',label+': map point unavailable','point-link');
+ return lat>=-90&&lat<=90&&lon>=-180&&lon<=180?point.join(','):null;
+}
+function boardingLink(id, label){
+ const point=mapPoint(id);
+ if(!point)return node('span',label+': map point unavailable','point-link');
  const a=node('a',label+' on map','point-link');
- a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lon);
+ a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point);
  a.rel='noopener noreferrer';a.target='_blank';
  a.setAttribute('aria-label',label+' on map: '+stopName(id)+' (opens in a new tab)');
  return a;
@@ -41,15 +44,19 @@ function addBoarding(holder, step, label='Board'){
  row.append(boardingLink(step.board,label),boardingLink(step.alight,'Get off'));
  holder.append(row);
 }
-function showConnection(f, date, one){
-  const holder=$('fallback');
-  if(!f){
-    holder.append(node('p',one?'No route found with one change or less. Try a different day or time.':'No round trip found with one change or less each way. Try a different day or time.','connection-note'));
-    return;
+function operatorNote(card,steps){
+  if(steps.some(x=>x.route==='R014000015')){
+    const note=node('p','The Abashiri bus may turn back at Tokoro if nobody is going to Abashiri. Confirm with the driver or Saroma terminal, especially for the return. ','reservation');
+    const link=node('a','Official Abashiri Line timetable');
+    link.href='https://www.town.saroma.hokkaido.jp/shoukai/fureaibass.html';
+    note.append(link);card.append(note);
   }
+}
+function showJourney(f,date,heading,apply){
+  const holder=$('fallback');
   const card=node('section',undefined,'card connection-note');
-  card.append(node('h3','Fastest route with a change'));
-  card.append(node('p',date+' JST · '+f.elapsed+(one?' min from departure to arrival.':' min from first departure to arrival back, including your stay.')));
+  card.append(node('h3',heading));
+  card.append(node('p',date+' JST · '+f.elapsed+(f.back?' min from first departure to arrival back, including your stay.':' min from departure to arrival.')));
   for(const [title,leg] of (f.back?[['Outward',f.out],['Return',f.back]]:[['Journey',f.out]])){
     card.append(node('strong',title));
     const ul=node('ul',undefined,'leg-list');
@@ -61,8 +68,25 @@ function showConnection(f, date, one){
     card.append(ul);
   }
   if([...f.out.steps,...(f.back?.steps??[])].some(x=>x.checkReservation))card.append(node('p','Some runs may require reservations. Confirm with the town before travel.','reservation'));
+  operatorNote(card,[...f.out.steps,...(f.back?.steps??[])]);
   card.append(node('p','These are scheduled times. Check the stop and timetable before you travel.'));
+  if(apply){
+    const button=node('button','Show trips for '+date,'example');
+    button.type='button';button.addEventListener('click',apply);card.append(button);
+  }
   holder.append(card);
+}
+function showOutsideOptions(from,to){
+  const holder=$('fallback'), origin=mapPoint(from), destination=mapPoint(to);
+  const note=node('p','Need to travel on your chosen date? Check other operators or a taxi. ReturnTrip does not verify service, fares or availability outside its timetable.','connection-note');
+  holder.append(note);
+  if(origin&&destination){
+    const link=node('a','Open transit directions in Google Maps','point-link');
+    const url=new URL('https://www.google.com/maps/dir/');
+    url.search=new URLSearchParams({api:'1',origin,destination,travelmode:'transit'});
+    link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+    const row=node('p',undefined,'connection-note');row.append(link);holder.append(row);
+  }
 }
 
 function show(){
@@ -79,7 +103,28 @@ function show(){
       const {out,back,minutes}=r.bestShorterStay;
       $('fallback').append(node('p','With direct buses leaving at or after '+clock(query.earliest)+', the longest possible stay is '+minutes+' min: leave at '+clock(out.depart)+', return at '+clock(back.depart)+' ('+date+' JST). To see this trip, lower your minimum stay.','connection-note'));
     }
-    if(['no-pair','no-out','no-return','short'].includes(r.status))showConnection(fastestConnection(data,query,r),date,one);
+    const alternatives=suggestAlternatives(data,query,r);
+    if(!alternatives)return;
+    const {sameDate,outbound,next}=alternatives;
+    if(sameDate){
+      showJourney(sameDate,date,'Fastest route with a change');
+      return;
+    }
+    if(outbound)showJourney(outbound,date,'You can get there, but no return fits this search');
+    if(next){
+      const {journey,date:nextDate}=next;
+      const heading=journey.back?'Next date with a round trip':one?'Next date with a bus':'Next outbound bus only';
+      showJourney(journey,nextDate,heading,()=>{
+        previous=null;setExample(false);
+        $('day').value=nextDate;
+        if(!journey.back){$('mode').value='one-way';syncMode();}
+        const outputHeading=$('resulttitle');outputHeading.setAttribute('tabindex','-1');
+        show();outputHeading.focus?.();
+      });
+    }else if(!outbound){
+      $('fallback').append(node('p','No matching trip found in the next '+alternativeDays+' days of the published timetable.','connection-note'));
+    }
+    showOutsideOptions(from,to);
     return;
   }
   status.textContent=r.options.length+' viable outbound '+(r.options.length===1?'departure':'departures')+' · '+date+' JST';
@@ -90,6 +135,7 @@ function show(){
       card.append(node('h3','Leave '+clock(out.depart)+' · Arrive '+clock(out.arrive)));
       card.append(node('p',routeName(out)+' · '+labels.get(from)+' to '+labels.get(to),'routecaption'));
       addBoarding(card,out);
+      operatorNote(card,[out]);
       if(out.checkReservation)card.append(node('p','Some runs may require reservations. Confirm before travelling.','reservation'));
       output.append(card);
     }
@@ -107,6 +153,7 @@ function show(){
     const last=returns.at(-1);
     list.append(node('p','Last scheduled direct return for this departure: '+clock(last.depart)+' · '+(last.depart-out.arrive)+' min at destination','routecaption'));
     card.append(list);
+    operatorNote(card,[out,...returns]);
     if(out.checkReservation||returns.some(b=>b.checkReservation)) card.append(node('p','Some local runs require reservations. Confirm with the operator before travel.','reservation'));
     if(returns.length>1){
       const detail=node('details'), ul=node('ul');

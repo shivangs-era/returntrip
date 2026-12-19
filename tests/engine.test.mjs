@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {plan,minute,validDate,japanDate,active,clock,sampleTrip,fastestConnection} from '../dist/engine.mjs';
+import {plan,minute,validDate,japanDate,active,clock,sampleTrip,fastestConnection,suggestAlternatives} from '../dist/engine.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('../dist/saroma-202612.json',import.meta.url)));
 const q={from:'S014000000100100',to:'S014000001100100',date:'2026-12-16',earliest:480,stay:45};
 const run=x=>plan(data,{...q,...x});
@@ -88,4 +88,30 @@ test('short stay hint uses only eligible departures and real return trips',()=>{
   loop.trips.pop();
   loop.trips[0].events.push([q.from,720,720,true,true]);
   assert.equal(plan(loop,q).bestShorterStay,undefined);
+});
+
+test('Saroma to Abashiri on Saturday suggests the next real Wednesday round trip',()=>{
+  const search={...q,to:'S014000006600100',date:'2026-12-19',mode:'round-trip'};
+  const result=suggestAlternatives(data,search);
+  assert.equal(result.sameDate,null);assert.equal(result.outbound,null);
+  assert.equal(result.next.date,'2026-12-23');
+  const {out,back}=result.next.journey;
+  assert.deepEqual([out.depart,out.arrive,back.depart,back.arrive].map(clock),['08:30','09:40','12:50','14:00']);
+  assert.equal(back.depart-out.arrive,190);
+});
+
+test('show the outbound trip separately when no return meets the stay',()=>{
+  const search={...q,to:'S014000006600100',date:'2026-12-23',stay:250,mode:'round-trip'};
+  const result=suggestAlternatives(data,search);
+  assert.equal(result.sameDate,null);
+  assert.equal(result.outbound.back,null);
+  assert.equal(result.outbound.out.depart,510);
+  assert.equal(result.next,null);
+});
+
+test('next dates respect the time constraint and the end of the feed',()=>{
+  const search={...q,to:'S014000006600100',date:'2026-12-19',mode:'one-way',earliest:540,stay:0};
+  assert.equal(suggestAlternatives(data,search).next,null);
+  assert.equal(suggestAlternatives(data,{...search,date:data.to,earliest:480}).next,null);
+  assert.equal(suggestAlternatives(data,{...search,date:'2027-06-01'}),null);
 });

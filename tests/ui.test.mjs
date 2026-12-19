@@ -44,4 +44,17 @@ test('example button fills four inputs and displays the verified round trip',asy
  els.day.value='2026-12-30';els.trip.handlers.submit({preventDefault(){}});
  assert.match(els.status.textContent,/No Saroma bus service/);
  assert.equal(els.options.children.length,0);
+
+ els.day.value='2026-12-19';els.earliest.value='08:00';els.stay.value='45';
+ els.to.value='S014000006600100';els.trip.handlers.submit({preventDefault(){}});
+ assert.match(allText(els.fallback),/Next date with a round trip.*2026-12-23 JST.*08:30.*09:40.*12:50.*14:00/);
+ assert.match(allText(els.fallback),/may turn back at Tokoro/);
+ const directions=links(els.fallback).map(x=>new URL(x.href)).find(x=>x.pathname==='/maps/dir/');
+ assert.equal(directions.searchParams.get('travelmode'),'transit');
+ assert.equal(directions.searchParams.get('destination'),d.boardingPoints[els.to.value].join(','));
+ const suggestion=els.fallback.children.find(x=>x.children.some(y=>y.textContent==='Next date with a round trip'));
+ suggestion.children.find(x=>x.textContent==='Show trips for 2026-12-23').handlers.click();
+ assert.equal(els.day.value,'2026-12-23');assert.equal(els.mode.value,'round-trip');
+ assert.equal(els.stay.value,'45');
+ assert.match(allText(els.options),/Leave 08:30 · Back 14:00/);
 });

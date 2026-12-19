@@ -105,3 +105,37 @@ export function fastestConnection(data,q,direct=plan(data,q)){
   }
   return best;
 }
+
+// Follow the published calendar and search no farther than two weeks ahead.
+export const alternativeDays = 14;
+function scheduledJourney(data,q,direct=plan(data,q)){
+  if(direct.status==='ok'){
+    const {out,returns}=direct.options[0], home=returns[0];
+    const first={depart:out.depart,arrive:out.arrive,steps:[out]};
+    const back=home?{depart:home.depart,arrive:home.arrive,steps:[home]}:null;
+    return {out:first,back,elapsed:(back??first).arrive-first.depart,changes:0};
+  }
+  return fastestConnection(data,q,direct);
+}
+
+export function suggestAlternatives(data,q,direct=plan(data,q)){
+  if(!['no-pair','no-out','no-return','short','closed'].includes(direct.status))return null;
+  const round=q.mode!=='one-way';
+  const sameDate=scheduledJourney(data,q,direct);
+  if(sameDate)return {sameDate,outbound:null,next:null};
+  const asOneWay={...q,mode:'one-way',stay:0};
+  const outbound=round?scheduledJourney(data,asOneWay):null;
+  let next=null,nextOneWay=null;
+  const start=new Date(q.date+'T00:00:00Z');
+  for(let i=1;i<=alternativeDays;i++){
+    const date=new Date(+start+i*86400000).toISOString().slice(0,10);
+    if(date>data.to)break;
+    const journey=scheduledJourney(data,{...q,date});
+    if(journey){next={date,journey};break;}
+    if(round&&!outbound&&!nextOneWay){
+      const trip=scheduledJourney(data,{...asOneWay,date});
+      if(trip)nextOneWay={date,journey:trip};
+    }
+  }
+  return {sameDate:null,outbound,next:next??nextOneWay};
+}
