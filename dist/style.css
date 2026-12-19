@@ -29,3 +29,76 @@ select,input{border-color:var(--border-input);background:var(--panel)}
 @media(max-width:650px){.hero{background-image:linear-gradient(90deg,var(--deep) 27%,transparent 165%),url('./castle.svg');background-size:cover,88% auto}.bar{align-items:flex-start;flex-wrap:wrap}.bar nav{flex-wrap:wrap;gap:.45rem .8rem}.theme-picker select{max-width:12rem}}
 .boarding-row{display:flex;flex-wrap:wrap;gap:.25rem .85rem;align-items:center}
 .point-link{font-size:.875rem;display:inline-block;text-underline-offset:.16em;padding:.25rem 0}
+
+/* Keep glass highlights decorative; the base colours still carry contrast. */
+:root:not([data-theme="contrast"]) :is(#submit,.example,.planner-link):not(:disabled){
+  border-radius:.72rem;
+  background-image:linear-gradient(165deg,rgba(255,255,255,.14),transparent 60%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.23),0 3px 10px rgba(16,41,64,.12);
+}
+:root:not([data-theme="contrast"]) .example[aria-pressed="true"]:not(:disabled){
+  box-shadow:inset 0 0 0 2px var(--selected-ring),0 3px 10px rgba(16,41,64,.13);
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  :root:not([data-theme="contrast"]) :is(#submit,.example,.planner-link):not(:disabled){
+    transition:transform 150ms ease, box-shadow 150ms ease;
+  }
+  :root:not([data-theme="contrast"]) :is(#submit,.example,.planner-link):not(:disabled):active{
+    transform:translateY(1px);
+  }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  :root:not([data-theme="contrast"]) :is(#submit,.example,.planner-link):not(:disabled):hover{
+    transform:translateY(-1px);
+  }
+}
+@media (forced-colors:active){
+  :root:not([data-theme="contrast"]) :is(#submit,.example,.planner-link):not(:disabled){
+    background-image:none;box-shadow:none;
+  }
+  .example[aria-pressed="true"]{border:2px solid Highlight}
+}
+
+.season-picker select{min-width:7.4rem}
+:root[data-theme="contrast"] .season-picker{display:none}
+.hero .season-layer{
+  display:none;position:absolute;inset:0 0 0 50%;overflow:hidden;
+  pointer-events:none;container-type:size;
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  :root:not([data-theme="contrast"]):is([data-season="spring"],[data-season="autumn"]) .hero .season-layer{
+    display:block;
+  }
+  .season-layer i{
+    position:absolute;top:-1.25rem;left:var(--x);
+    width:var(--size);height:calc(var(--size) * .72);
+    background:linear-gradient(130deg,#ffe0ea,#ee86af);
+    border-radius:70% 23% 65% 42%;
+    clip-path:polygon(0 30%,22% 5%,59% 0,84% 8%,100% 30%,86% 45%,100% 58%,85% 80%,60% 98%,20% 85%,0 68%);
+    animation:season-fall var(--fall) var(--delay) linear infinite;
+  }
+  :root[data-season="autumn"] .season-layer i{
+    border-radius:0;
+    background:linear-gradient(45deg,#a84013 8%,#ef9239 51%,#ffbd63);
+    clip-path:polygon(50% 0,62% 25%,79% 13%,79% 40%,100% 37%,86% 63%,96% 76%,58% 84%,52% 100%,46% 100%,47% 83%,7% 75%,15% 61%,0 38%,22% 41%,22% 14%,39% 25%);
+  }
+}
+.season-layer i:nth-child(1){--x:12%;--size:12px;--fall:8.8s;--delay:-1s;--sway:2rem}
+.season-layer i:nth-child(2){--x:27%;--size:9px;--fall:10s;--delay:-6s;--sway:-1.3rem}
+.season-layer i:nth-child(3){--x:41%;--size:16px;--fall:9.5s;--delay:-2s;--sway:2.6rem}
+.season-layer i:nth-child(4){--x:58%;--size:11px;--fall:8s;--delay:-4s;--sway:-2rem}
+.season-layer i:nth-child(5){--x:73%;--size:13px;--fall:10.5s;--delay:-5s;--sway:1.3rem}
+.season-layer i:nth-child(6){--x:83%;--size:9px;--fall:9s;--delay:-7s;--sway:-2.2rem}
+.season-layer i:nth-child(7){--x:45%;--size:10px;--fall:8.4s;--delay:-6s;--sway:-2.7rem}
+.season-layer i:nth-child(8){--x:92%;--size:15px;--fall:11s;--delay:-2s;--sway:-1.5rem}
+@keyframes season-fall{
+  0%{opacity:0;transform:translate3d(0,0,0) rotate(5deg)}
+  15%{opacity:.85}
+  55%{transform:translate3d(var(--sway),55cqh,0) rotate(155deg)}
+  83%{opacity:.72}
+  100%{opacity:0;transform:translate3d(0,calc(100cqh + 1.5rem),0) rotate(340deg)}
+}
+@media (max-width:650px){
+  .hero .season-layer{left:60%}
+  .season-layer i:nth-child(n+6){display:none}
+}
