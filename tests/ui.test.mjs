@@ -20,6 +20,8 @@ test('example button fills four inputs and displays the verified round trip',asy
  assert.equal(els.day.value,'2026-12-16');assert.equal(els.stay.value,'45');
  assert.equal(els.options.children[0].children[0].textContent,'Leave 08:20 · Back 13:05');
  const card=els.options.children[0];
+ const allText=v=>[v.textContent??'',...v.children.map(allText)].join(' ');
+ assert.match(allText(card),/Last scheduled direct return for this departure: 16:25/);
  const links=(v)=>[...(v.href?[v]:[]),...v.children.flatMap(links)];
  const saroma=d.boardingPoints['S014000000100100'].join(',');
  const engaru=d.boardingPoints['S014000001100100'].join(',');
@@ -33,6 +35,12 @@ test('example button fills four inputs and displays the verified round trip',asy
  els.day.value='2026-12-16';els.mode.value='one-way';els.mode.handlers.change();
  assert.equal(els.stayField.hidden,true);assert.match(els.options.children[0].children[0].textContent,/Arrive 09:10/);
  els.mode.value='round-trip';els.mode.handlers.change();assert.equal(els.stayField.hidden,false);
+ els.earliest.value='15:25';els.trip.handlers.submit({preventDefault(){}});
+ assert.match(allText(els.fallback),/longest possible stay is 10 min: leave at 15:25, return at 16:25/);
+ assert.equal(els.options.children.length,0);
+ els.stay.value='10';els.trip.handlers.submit({preventDefault(){}});
+ assert.match(allText(els.options),/Leave 15:25 · Back 17:15/);
+ assert.equal(els.fallback.children.length,0);
  els.day.value='2026-12-30';els.trip.handlers.submit({preventDefault(){}});
  assert.match(els.status.textContent,/No Saroma bus service/);
  assert.equal(els.options.children.length,0);

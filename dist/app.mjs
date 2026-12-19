@@ -73,7 +73,15 @@ function show(){
   const r=plan(data,query);
   output.replaceChildren();$('fallback').replaceChildren();
   const messages={'no-pair':'No direct bus between these stops on this day.',invalid:one?'Choose two different stops, a valid date, and a departure time.':'Choose two different stops, a valid date and time, and a stay from 0 to 720 minutes.',outside:'That date is outside the published timetable. Choose a date between '+data.from+' and '+data.to+'.',closed:'No Saroma bus service is listed that day. Try a different date.', 'no-out':'No direct bus leaves after that time.', 'no-return':'No direct return bus is listed for this stop pair on that date.', short:'No return leaves late enough for that stay. Try an earlier departure or a shorter stay.'};
-  if(r.status!=='ok'){status.textContent=messages[r.status];if(['no-pair','no-out','no-return','short'].includes(r.status))showConnection(fastestConnection(data,query,r),date,one);return;}
+  if(r.status!=='ok'){
+    status.textContent=messages[r.status];
+    if(r.bestShorterStay){
+      const {out,back,minutes}=r.bestShorterStay;
+      $('fallback').append(node('p','With direct buses leaving at or after '+clock(query.earliest)+', the longest possible stay is '+minutes+' min: leave at '+clock(out.depart)+', return at '+clock(back.depart)+' ('+date+' JST). To see this trip, lower your minimum stay.','connection-note'));
+    }
+    if(['no-pair','no-out','no-return','short'].includes(r.status))showConnection(fastestConnection(data,query,r),date,one);
+    return;
+  }
   status.textContent=r.options.length+' viable outbound '+(r.options.length===1?'departure':'departures')+' · '+date+' JST';
   if(one){
     status.textContent=r.options.length+' scheduled '+(r.options.length===1?'departure':'departures')+' · '+date+' JST';
@@ -96,6 +104,8 @@ function show(){
     list.append(node('p','Stay: '+(returns[0].depart-out.arrive)+' min with earliest return'));
     list.append(node('p','Back · '+routeName(returns[0])+': leave '+clock(returns[0].depart)+', arrive '+clock(returns[0].arrive)));
     addBoarding(list,returns[0],'Board return bus');
+    const last=returns.at(-1);
+    list.append(node('p','Last scheduled direct return for this departure: '+clock(last.depart)+' · '+(last.depart-out.arrive)+' min at destination','routecaption'));
     card.append(list);
     if(out.checkReservation||returns.some(b=>b.checkReservation)) card.append(node('p','Some local runs require reservations. Confirm with the operator before travel.','reservation'));
     if(returns.length>1){

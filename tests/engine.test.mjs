@@ -75,3 +75,17 @@ test('reject a transfer with too little time or one run used twice',()=>{
  assert.equal(fastestConnection(d,one).out.wait,8);
  d.trips[1].id='one';assert.equal(fastestConnection(d,one),null);
 });
+
+test('short stay hint uses only eligible departures and real return trips',()=>{
+  const r=run({earliest:925,stay:45});
+  assert.equal(r.status,'short');
+  assert.deepEqual([r.bestShorterStay.out.depart,r.bestShorterStay.back.depart].map(clock),['15:25','16:25']);
+  assert.equal(r.bestShorterStay.minutes,10);
+  assert.equal(run({earliest:925,stay:10}).bestShorterStay,undefined);
+  assert.equal(run({earliest:1430,stay:45}).bestShorterStay,undefined);
+  assert.equal(run({earliest:925,stay:45,mode:'one-way'}).bestShorterStay,undefined);
+  const loop=small();
+  loop.trips.pop();
+  loop.trips[0].events.push([q.from,720,720,true,true]);
+  assert.equal(plan(loop,q).bestShorterStay,undefined);
+});

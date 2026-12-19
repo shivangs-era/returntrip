@@ -44,11 +44,21 @@ export function plan(data,{from,to,date,earliest,stay,mode='round-trip'}){
   }
   if(!possibleOut.length&&!back.length) return {status:'no-pair',options:[]};
   const go=possibleOut.filter(x=>x.depart>=earliest);
+  let bestShorterStay=null;
   const options=go.map(out=>{
-    const returns=back.filter(r=>r.trip!==out.trip&&r.depart>=out.arrive+stay);
-    return {out,returns};
+    const sameDay=back.filter(r=>r.trip!==out.trip&&r.depart>=out.arrive);
+    const last=sameDay.at(-1);
+    if(last){
+      const minutes=last.depart-out.arrive;
+      if(!bestShorterStay||minutes>bestShorterStay.minutes||
+        (minutes===bestShorterStay.minutes&&last.arrive<bestShorterStay.back.arrive)){
+        bestShorterStay={out,back:last,minutes};
+      }
+    }
+    return {out,returns:sameDay.filter(r=>r.depart>=out.arrive+stay)};
   }).filter(x=>x.returns.length);
-  return {status:options.length?'ok':!go.length?'no-out':!back.length?'no-return':'short',options};
+  const status=options.length?'ok':!go.length?'no-out':!back.length?'no-return':'short';
+  return status==='short'&&bestShorterStay ? {status,options,bestShorterStay} : {status,options};
 }
 
 
